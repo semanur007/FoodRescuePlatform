@@ -1,0 +1,47 @@
+@model FoodRescuePlatform.Models.PartnerBusiness
+
+@{
+    ViewData["Title"] = ViewData["FormTitle"] ?? "Register Partner Business";
+}
+
+<h2>@ViewData["Title"]</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Business Name</label>
+                <input asp-for="Name" class="form-control" placeholder="e.g., Golden Crust Bakery" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="District" class="form-label">District</label>
+                <input asp-for="District" class="form-control" placeholder="e.g., Serdivan ,Sakarya" />
+                <span asp-validation-for="District" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label">Full Address</label>
+                <textarea asp-for="Address" class="form-control" rows="2" placeholder="Street, building no..."></textarea>
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label">Phone Number</label>
+                <input asp-for="Phone" class="form-control" placeholder="+90 555 000 0000" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Save Business</button>
+            <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,56 @@
+@model FoodRescuePlatform.Models.PartnerBusiness
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<FoodRescuePlatform.Models.ApplicationUser> UserManager
+
+@{
+    ViewData["Title"] = "Business Details";
+    var currentUserId = UserManager.GetUserId(User);
+    bool canManage = User.IsInRole("Admin") || (User.IsInRole("BusinessOwner") && Model.OwnerId == currentUserId);
+}
+
+<h2>@Model.Name</h2>
+<hr />
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">District</dt>
+            <dd class="col-sm-9">@Model.District</dd>
+
+            <dt class="col-sm-3">Address</dt>
+            <dd class="col-sm-9">@Model.Address</dd>
+
+            <dt class="col-sm-3">Phone</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Phone) ? "Not provided" : Model.Phone)</dd>
+
+            <dt class="col-sm-3">Approval Status</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsApproved)
+                {
+                    <span class="badge bg-success">Approved</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark">Pending Approval</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Owner Account</dt>
+            <dd class="col-sm-9">@(Model.Owner?.Email ?? "N/A")</dd>
+
+            <dt class="col-sm-3">Active Surplus Boxes</dt>
+            <dd class="col-sm-9">@Model.SurplusBoxes.Count</dd>
+
+            <dt class="col-sm-3">Customer Reviews</dt>
+            <dd class="col-sm-9">@Model.Reviews.Count</dd>
+        </dl>
+    </div>
+</div>
+
+<div>
+    @if (canManage)
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit Business</a>
+    }
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>
