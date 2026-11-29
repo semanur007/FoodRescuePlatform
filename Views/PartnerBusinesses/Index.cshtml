@@ -1,0 +1,98 @@
+@model IEnumerable<FoodRescuePlatform.Models.PartnerBusiness>
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<FoodRescuePlatform.Models.ApplicationUser> UserManager
+
+@{
+    ViewData["Title"] = "Partner Businesses";
+    var currentUserId = UserManager.GetUserId(User);
+}
+
+@* Page header with ViewData description and ViewBag total count *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Partner Businesses</h2>
+        <p class="text-muted mb-0">@ViewData["PageInfo"] (Total: <strong>@ViewBag.TotalBusinesses</strong>)</p>
+    </div>
+
+    @* Only Admin or BusinessOwner users can register a new business *@
+    @if (User.IsInRole("Admin") || User.IsInRole("BusinessOwner"))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Register Business</a>
+    }
+</div>
+
+@* Feedback messages from TempData *@
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@* Search form using HTTP GET *@
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="text" name="searchString" value="@ViewBag.CurrentFilter"
+               class="form-control" placeholder="Search by business name or district..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Search</button>
+        @if (!string.IsNullOrEmpty(ViewBag.CurrentFilter as string))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+@* Businesses table *@
+<table class="table table-striped table-bordered align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Business Name</th>
+            <th>District</th>
+            <th>Address</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Boxes</th>
+            <th style="width: 220px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            bool canManage = User.IsInRole("Admin") || (User.IsInRole("BusinessOwner") && item.OwnerId == currentUserId);
+            <tr>
+                <td><strong>@item.Name</strong></td>
+                <td>@item.District</td>
+                <td>@item.Address</td>
+                <td>@(string.IsNullOrWhiteSpace(item.Phone) ? "-" : item.Phone)</td>
+                <td>
+                    @if (item.IsApproved)
+                    {
+                        <span class="badge bg-success">Approved</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Pending</span>
+                    }
+                </td>
+                <td>@item.SurplusBoxes.Count</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info text-white">Details</a>
+
+                    @if (canManage)
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
+
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Are you sure you want to delete this business?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
