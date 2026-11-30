@@ -1,5 +1,6 @@
 using FoodRescuePlatform.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace FoodRescuePlatform.Data;
 
@@ -33,9 +34,10 @@ public static class DbInitializer
         }
 
         // Sample BusinessOwner Account
-        if (await userManager.FindByEmailAsync("bakery@foodrescue.com") == null)
+        var owner = await userManager.FindByEmailAsync("bakery@foodrescue.com");
+        if (owner == null)
         {
-            var owner = new ApplicationUser
+            owner = new ApplicationUser
             {
                 UserName = "bakery@foodrescue.com",
                 Email = "bakery@foodrescue.com",
@@ -60,6 +62,7 @@ public static class DbInitializer
             await userManager.AddToRoleAsync(consumer, "Consumer");
         }
 
+        // Sample Food Categories
         if (!context.FoodCategories.Any())
         {
             context.FoodCategories.AddRange(
@@ -69,6 +72,186 @@ public static class DbInitializer
                 new FoodCategory { Name = "Desserts & Coffee", Description = "Cakes, puddings, and cold beverages" }
             );
             await context.SaveChangesAsync();
+        }
+
+        // Sample Partner Businesses
+        if (!context.PartnerBusinesses.Any())
+        {
+            context.PartnerBusinesses.AddRange(
+                new PartnerBusiness
+                {
+                    Name = "Esentepe Artisan Bakery",
+                    District = "Serdivan",
+                    Address = "Esentepe Campus Road No: 12, Serdivan",
+                    Phone = "0264 555 0101",
+                    IsApproved = true,
+                    OwnerId = owner.Id
+                },
+                new PartnerBusiness
+                {
+                    Name = "Serdivan Fresh Kitchen",
+                    District = "Serdivan",
+                    Address = "Baglar Street No: 45, Serdivan",
+                    Phone = "0264 555 0202",
+                    IsApproved = true,
+                    OwnerId = owner.Id
+                },
+                new PartnerBusiness
+                {
+                    Name = "Sakarya Green Market",
+                    District = "Adapazari",
+                    Address = "Cark Avenue No: 88, Adapazari",
+                    Phone = "0264 555 0303",
+                    IsApproved = true,
+                    OwnerId = owner.Id
+                }
+            );
+            await context.SaveChangesAsync();
+        }
+
+        // Sample Surplus Boxes & Pickup Slots (9 Boxes)
+        if (!context.SurplusBoxes.Any())
+        {
+            var bakery = await context.PartnerBusinesses.FirstOrDefaultAsync(b => b.Name == "Esentepe Artisan Bakery");
+            var kitchen = await context.PartnerBusinesses.FirstOrDefaultAsync(b => b.Name == "Serdivan Fresh Kitchen");
+            var market = await context.PartnerBusinesses.FirstOrDefaultAsync(b => b.Name == "Sakarya Green Market");
+
+            var catBakery = await context.FoodCategories.FirstOrDefaultAsync(c => c.Name == "Bakery & Pastries");
+            var catMeals = await context.FoodCategories.FirstOrDefaultAsync(c => c.Name == "Hot Meals");
+            var catGroceries = await context.FoodCategories.FirstOrDefaultAsync(c => c.Name == "Groceries & Deli");
+            var catDesserts = await context.FoodCategories.FirstOrDefaultAsync(c => c.Name == "Desserts & Coffee");
+
+            if (bakery != null && kitchen != null && market != null &&
+                catBakery != null && catMeals != null && catGroceries != null && catDesserts != null)
+            {
+                var boxes = new List<SurplusBox>
+                {
+                    new SurplusBox
+                    {
+                        Title = "Evening Bakery Surprise Box",
+                        Description = "Assorted fresh sourdough bread, simit, and savory pastries from today's bake.",
+                        OriginalPrice = 180m,
+                        DiscountedPrice = 75m,
+                        StockQuantity = 6,
+                        IsActive = true,
+                        FoodCategoryId = catBakery.Id,
+                        PartnerBusinessId = bakery.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Sweet Pastry & Coffee Box",
+                        Description = "A mix of butter croissants, chocolate muffins, and slices of daily cake.",
+                        OriginalPrice = 220m,
+                        DiscountedPrice = 95m,
+                        StockQuantity = 4,
+                        IsActive = true,
+                        FoodCategoryId = catDesserts.Id,
+                        PartnerBusinessId = bakery.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Artisan Bread & Bagel Bundle",
+                        Description = "Whole wheat loaves, sesame bagels, and soft rolls baked this morning.",
+                        OriginalPrice = 140m,
+                        DiscountedPrice = 60m,
+                        StockQuantity = 7,
+                        IsActive = true,
+                        FoodCategoryId = catBakery.Id,
+                        PartnerBusinessId = bakery.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Chef's Home-Cooked Dinner Box",
+                        Description = "Two warm home-style main dish portions with rice and seasonal salad.",
+                        OriginalPrice = 260m,
+                        DiscountedPrice = 110m,
+                        StockQuantity = 5,
+                        IsActive = true,
+                        FoodCategoryId = catMeals.Id,
+                        PartnerBusinessId = kitchen.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Student Lunch Saver Pack",
+                        Description = "Hot lentil soup, pasta or rice bowl, and a side of fresh yogurt.",
+                        OriginalPrice = 190m,
+                        DiscountedPrice = 85m,
+                        StockQuantity = 8,
+                        IsActive = true,
+                        FoodCategoryId = catMeals.Id,
+                        PartnerBusinessId = kitchen.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Evening Meze & Salad Box",
+                        Description = "Selection of daily olive oil dishes, hummus, and fresh garden salads.",
+                        OriginalPrice = 210m,
+                        DiscountedPrice = 90m,
+                        StockQuantity = 3,
+                        IsActive = true,
+                        FoodCategoryId = catMeals.Id,
+                        PartnerBusinessId = kitchen.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Fresh Produce & Fruit Bag",
+                        Description = "Seasonal apples, oranges, tomatoes, and leafy greens ready to cook.",
+                        OriginalPrice = 150m,
+                        DiscountedPrice = 65m,
+                        StockQuantity = 9,
+                        IsActive = true,
+                        FoodCategoryId = catGroceries.Id,
+                        PartnerBusinessId = market.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Breakfast Deli Surprise Pack",
+                        Description = "Assorted white cheese, olives, honey, and fresh breakfast spreads.",
+                        OriginalPrice = 240m,
+                        DiscountedPrice = 105m,
+                        StockQuantity = 5,
+                        IsActive = true,
+                        FoodCategoryId = catGroceries.Id,
+                        PartnerBusinessId = market.Id
+                    },
+                    new SurplusBox
+                    {
+                        Title = "Dessert & Cold Brew Treat Box",
+                        Description = "Daily milk puddings, tiramisu cups, and bottled cold coffee.",
+                        OriginalPrice = 200m,
+                        DiscountedPrice = 85m,
+                        StockQuantity = 4,
+                        IsActive = true,
+                        FoodCategoryId = catDesserts.Id,
+                        PartnerBusinessId = market.Id
+                    }
+                };
+
+                context.SurplusBoxes.AddRange(boxes);
+                await context.SaveChangesAsync();
+
+                var slots = new List<PickupSlot>();
+                foreach (var box in boxes)
+                {
+                    slots.Add(new PickupSlot
+                    {
+                        SurplusBoxId = box.Id,
+                        PickupDate = DateTime.Today,
+                        StartTime = new TimeSpan(19, 0, 0),
+                        EndTime = new TimeSpan(21, 0, 0)
+                    });
+                    slots.Add(new PickupSlot
+                    {
+                        SurplusBoxId = box.Id,
+                        PickupDate = DateTime.Today.AddDays(1),
+                        StartTime = new TimeSpan(18, 30, 0),
+                        EndTime = new TimeSpan(20, 30, 0)
+                    });
+                }
+
+                context.PickupSlots.AddRange(slots);
+                await context.SaveChangesAsync();
+            }
         }
     }
 }

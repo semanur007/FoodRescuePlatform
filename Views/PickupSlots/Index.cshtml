@@ -1,0 +1,73 @@
+@model IEnumerable<FoodRescuePlatform.Models.PickupSlot>
+@using FoodRescuePlatform.Models
+
+@{
+    var box = ViewBag.Box as SurplusBox;
+    ViewData["Title"] = "Pickup Slots";
+}
+
+@* Header showing the selected surplus box and action buttons *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-1">Pickup Time Slots</h2>
+        <p class="text-muted mb-0">
+            Box: <strong>@box?.Title</strong> (@box?.PartnerBusiness?.Name)
+        </p>
+    </div>
+    <div>
+        <a asp-controller="SurplusBoxes" asp-action="MyBoxes" class="btn btn-outline-secondary me-2">Back to My Boxes</a>
+        @* Only BusinessOwner and Admin can add new pickup slots *@
+        @if (User.IsInRole("BusinessOwner") || User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" asp-route-boxId="@box?.Id" class="btn btn-success">+ Add Pickup Slot</a>
+        }
+    </div>
+</div>
+
+@* Display feedback messages from Create or Delete actions *@
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No pickup time slots have been added for this box yet.</div>
+}
+else
+{
+    @* Table listing pickup dates and time windows *@
+    <table class="table table-striped table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Pickup Date</th>
+                <th>Start Time</th>
+                <th>End Time</th>
+                @if (User.IsInRole("BusinessOwner") || User.IsInRole("Admin"))
+                {
+                    <th class="text-end">Action</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.PickupDate.ToString("yyyy-MM-dd")</td>
+                    <td>@item.StartTime.ToString(@"hh\:mm")</td>
+                    <td>@item.EndTime.ToString(@"hh\:mm")</td>
+                    @if (User.IsInRole("BusinessOwner") || User.IsInRole("Admin"))
+                    {
+                        <td class="text-end">
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}

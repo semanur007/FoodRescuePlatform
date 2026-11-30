@@ -1,0 +1,71 @@
+@model FoodRescuePlatform.Models.SurplusBox
+
+@{
+    ViewData["Title"] = "Box Details";
+    var discountRate = Model.OriginalPrice > 0
+        ? Math.Round((1 - (Model.DiscountedPrice / Model.OriginalPrice)) * 100)
+        : 0;
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Back to Marketplace</a>
+</div>
+
+<div class="row g-4">
+    @* Left column: Box summary and pricing details *@
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-secondary">@Model.FoodCategory?.Name</span>
+                    <span class="badge bg-danger fs-6">-@discountRate% OFF</span>
+                </div>
+
+                <h2 class="fw-bold mb-1">@Model.Title</h2>
+                <h5 class="text-success mb-3">@Model.PartnerBusiness?.Name</h5>
+
+                <p class="text-muted">
+                    @(string.IsNullOrWhiteSpace(Model.Description) ? "No additional description provided." : Model.Description)
+                </p>
+
+                <hr />
+
+                <div class="d-flex align-items-baseline gap-3 mb-3">
+                    <span class="fs-3 fw-bold text-success">@Model.DiscountedPrice.ToString("C2")</span>
+                    <span class="text-decoration-line-through text-muted fs-5">@Model.OriginalPrice.ToString("C2")</span>
+                </div>
+
+                <p class="mb-1"><strong>Available Stock:</strong> @Model.StockQuantity</p>
+                <p class="mb-0"><strong>Address:</strong> @Model.PartnerBusiness?.Address (@Model.PartnerBusiness?.District)</p>
+            </div>
+        </div>
+    </div>
+
+    @* Right column: Available pickup time slots *@
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h4 class="fw-bold mb-3">Available Pickup Slots</h4>
+
+                @if (!Model.PickupSlots.Any())
+                {
+                    <div class="alert alert-info mb-0">No pickup time slots have been added for this box yet.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var slot in Model.PickupSlots)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span>@slot.PickupDate.ToString("yyyy-MM-dd")</span>
+                                <span class="badge bg-success-subtle text-success border border-success">
+                                    @slot.StartTime.ToString(@"hh\:mm") - @slot.EndTime.ToString(@"hh\:mm")
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
