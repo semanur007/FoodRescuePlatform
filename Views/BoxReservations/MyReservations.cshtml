@@ -1,0 +1,81 @@
+@model IEnumerable<FoodRescuePlatform.Models.BoxReservation>
+
+@{
+    ViewData["Title"] = "My Reservations";
+    var totalRescued = ViewBag.TotalRescuedBoxes ?? 0;
+}
+
+<h2>My Reservations</h2>
+
+<!-- Show total rescued boxes for the consumer -->
+<div class="alert alert-info">
+    <strong>Total Rescued Boxes:</strong> @totalRescued
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="mb-3">
+    <a asp-action="Create" class="btn btn-primary">Reserve a New Box</a>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Surplus Box</th>
+            <th>Business</th>
+            <th>Pickup Time</th>
+            <th>Quantity</th>
+            <th>Total Price</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.ReservationCode</td>
+                <td>@item.SurplusBox?.Title</td>
+                <td>@item.SurplusBox?.PartnerBusiness?.Name</td>
+                <td>
+                    @if (item.PickupSlot != null)
+                    {
+                        <span>@item.PickupSlot.PickupDate.ToString("dd.MM.yyyy") (@item.PickupSlot.StartTime.ToString(@"hh\:mm") - @item.PickupSlot.EndTime.ToString(@"hh\:mm"))</span>
+                    }
+                </td>
+                <td>@item.Quantity</td>
+                <td>$@item.TotalPrice.ToString("0.00")</td>
+                <td>@item.Status</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Details</a>
+
+                    <!-- Allow cancelling only when status is Preparing -->
+                    @if (item.Status == FoodRescuePlatform.Models.ReservationStatus.Preparing)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@item.Id" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-warning">Cancel</button>
+                        </form>
+                    }
+
+                    <!-- Allow review after the order is picked up -->
+                    @if (item.Status == FoodRescuePlatform.Models.ReservationStatus.PickedUp && item.Review == null)
+                    {
+                        <a asp-controller="BusinessReviews"
+                           asp-action="Create"
+                           asp-route-reservationId="@item.Id"
+                           class="btn btn-sm btn-success">Rate &amp; Review</a>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

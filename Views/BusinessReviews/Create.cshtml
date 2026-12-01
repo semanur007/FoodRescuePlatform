@@ -1,0 +1,68 @@
+@model FoodRescuePlatform.Models.BusinessReview
+@using FoodRescuePlatform.Models
+
+@{
+    ViewData["Title"] = "Rate & Review";
+    var reservation = ViewBag.Reservation as BoxReservation;
+    var businessName = ViewBag.BusinessName as string ?? "Business";
+}
+
+<h2>Rate &amp; Review - @businessName</h2>
+
+@if (reservation != null)
+{
+    <div class="alert alert-secondary">
+        <strong>Reservation Code:</strong> @reservation.ReservationCode |
+        <strong>Box:</strong> @reservation.SurplusBox?.Title
+    </div>
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="BoxReservationId" />
+    <input type="hidden" asp-for="PartnerBusinessId" />
+
+    <!-- Rating between 1 and 5 -->
+    <div class="mb-3">
+        <label asp-for="Rating" class="form-label">Rating (1 to 5)</label>
+        <select asp-for="Rating" class="form-select">
+            <option value="5">5 - Excellent</option>
+            <option value="4">4 - Good</option>
+            <option value="3">3 - Average</option>
+            <option value="2">2 - Poor</option>
+            <option value="1">1 - Very Bad</option>
+        </select>
+        <span asp-validation-for="Rating" class="text-danger"></span>
+    </div>
+
+    <!-- Review comment -->
+    <div class="mb-3">
+        <label asp-for="Comment" class="form-label">Comment</label>
+        <textarea asp-for="Comment" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Comment" class="text-danger"></span>
+    </div>
+
+    <hr />
+    <h5>Optional Complaint Report</h5>
+    <p class="text-muted small">Fill these fields only if there was an issue with your order.</p>
+
+    <!-- Optional complaint fields -->
+    <div class="mb-3">
+        <label for="complaintReason" class="form-label">Issue Reason</label>
+        <input type="text" id="complaintReason" name="complaintReason" class="form-control" maxlength="100" />
+    </div>
+
+    <div class="mb-3">
+        <label for="complaintDescription" class="form-label">Issue Description</label>
+        <textarea id="complaintDescription" name="complaintDescription" class="form-control" rows="3" maxlength="500"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-success">Submit Review</button>
+    <a asp-controller="BoxReservations" asp-action="MyReservations" class="btn btn-secondary">Back</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
