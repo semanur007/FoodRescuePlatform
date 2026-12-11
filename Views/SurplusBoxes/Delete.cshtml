@@ -1,0 +1,41 @@
+@model FoodRescuePlatform.Models.SurplusBox
+
+@{
+    ViewData["Title"] = "Delete Surplus Box";
+}
+
+<h2>Delete Surplus Box</h2>
+<hr />
+
+<div class="alert alert-warning">
+    Are you sure you want to delete this surplus box? If it has existing reservations, it will be deactivated instead.
+</div>
+
+@* Summary card showing details of the box to be deleted *@
+<div class="card mb-4" style="max-width: 550px;">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Title</dt>
+            <dd class="col-sm-8 fw-semibold">@Model.Title</dd>
+
+            <dt class="col-sm-4">Business</dt>
+            <dd class="col-sm-8">@Model.PartnerBusiness?.Name</dd>
+
+            <dt class="col-sm-4">Category</dt>
+            <dd class="col-sm-8">@Model.FoodCategory?.Name</dd>
+
+            <dt class="col-sm-4">Price</dt>
+            <dd class="col-sm-8">@Model.DiscountedPrice.ToString("C2")</dd>
+
+            <dt class="col-sm-4">Stock</dt>
+            <dd class="col-sm-8">@Model.StockQuantity</dd>
+        </dl>
+    </div>
+</div>
+
+@* Confirmation form to submit the delete request *@
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Yes, Delete</button>
+    <a asp-action="MyBoxes" class="btn btn-outline-secondary">Cancel</a>
+</form>

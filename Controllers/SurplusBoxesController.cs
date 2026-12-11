@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoodRescuePlatform.Controllers;
 
-// Handles listing, filtering, viewing, creating, and editing surplus food boxes.
+// Handles listing, filtering, viewing, creating, editing, and deleting surplus food boxes.
 public class SurplusBoxesController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -223,6 +223,72 @@ public class SurplusBoxesController : Controller
 
         await PopulateDropdownsAsync(box.FoodCategoryId, existingBox.PartnerBusinessId);
         return View(box);
+    }
+
+    // GET: SurplusBoxes/Delete/5
+    // Displays a confirmation page before deleting or deactivating a surplus box.
+    [Authorize(Roles = "BusinessOwner,Admin")]
+    public async Task<IActionResult> Delete(int? id)
+    {
+        if (id == null) return NotFound();
+
+        var box = await _context.SurplusBoxes
+            .Include(b => b.FoodCategory)
+            .Include(b => b.PartnerBusiness)
+            .FirstOrDefaultAsync(b => b.Id == id);
+
+        if (box == null) return NotFound();
+
+        var userId = _userManager.GetUserId(User);
+        if (!User.IsInRole("Admin") && box.PartnerBusiness?.OwnerId != userId)
+        {
+            return Forbid();
+        }
+
+        return View(box);
+    }
+
+    // POST: SurplusBoxes/Delete/5
+    // Deletes the box if it has no reservations; otherwise deactivates it (soft delete).
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "BusinessOwner,Admin")]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var box = await _context.SurplusBoxes
+            .Include(b => b.PartnerBusiness)
+            .Include(b => b.PickupSlots)
+                .ThenInclude(s => s.Reservations)
+            .FirstOrDefaultAsync(b => b.Id == id);
+
+        if (box == null) return NotFound();
+
+        var userId = _userManager.GetUserId(User);
+        if (!User.IsInRole("Admin") && box.PartnerBusiness?.OwnerId != userId)
+        {
+            return Forbid();
+        }
+
+        // Check if any pickup slot under this box has existing reservations
+        bool hasReservations = box.PickupSlots.Any(s => s.Reservations.Any());
+
+        if (hasReservations)
+        {
+            // Soft delete: keep data integrity by hiding the box from the marketplace
+            box.IsActive = false;
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "This box has existing reservations, so it was deactivated instead of permanently deleted.";
+        }
+        else
+        {
+            // Hard delete: safe to remove the box and its unused pickup slots
+            _context.PickupSlots.RemoveRange(box.PickupSlots);
+            _context.SurplusBoxes.Remove(box);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Surplus box deleted successfully.";
+        }
+
+        return RedirectToAction(nameof(MyBoxes));
     }
 
     // Helper method to populate category and business select lists for Create/Edit views.

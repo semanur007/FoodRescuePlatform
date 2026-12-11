@@ -259,5 +259,18 @@ public static class DbInitializer
                 await context.SaveChangesAsync();
             }
         }
+        // Ensure pickup slots are never in the past during demos
+        var expiredSlots = await context.PickupSlots
+            .Where(s => s.PickupDate < DateTime.Today)
+            .ToListAsync();
+
+        if (expiredSlots.Any())
+        {
+            foreach (var slot in expiredSlots)
+            {
+                slot.PickupDate = DateTime.Today.AddDays(1);
+            }
+            await context.SaveChangesAsync();
     }
+}
 }

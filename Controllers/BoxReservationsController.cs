@@ -300,24 +300,33 @@ public class BoxReservationsController : Controller
     {
         var now = DateTime.Now;
 
-        var activeBoxes = await _context.SurplusBoxes
+        // Fetch active boxes with slots first, then filter by DateTime + TimeSpan in memory (SQLite compatibility)
+        var rawBoxes = await _context.SurplusBoxes
             .Include(b => b.PartnerBusiness)
-            .Where(b => b.IsActive && b.StockQuantity > 0 &&
-                        b.PickupSlots.Any(s => (s.PickupDate.Date + s.EndTime) > now))
+            .Include(b => b.PickupSlots)
+            .Where(b => b.IsActive && b.StockQuantity > 0)
             .OrderBy(b => b.Title)
+            .ToListAsync();
+
+        var activeBoxes = rawBoxes
+            .Where(b => b.PickupSlots.Any(s => (s.PickupDate.Date + s.EndTime) > now))
             .Select(b => new
             {
                 b.Id,
                 DisplayText = $"{b.Title} - {b.PartnerBusiness!.Name} (${b.DiscountedPrice:0.00} | Stock: {b.StockQuantity})"
             })
-            .ToListAsync();
+            .ToList();
 
-        var validSlots = await _context.PickupSlots
+        var rawSlots = await _context.PickupSlots
             .Include(s => s.SurplusBox)
             .Where(s => s.SurplusBox != null &&
                         s.SurplusBox.IsActive &&
-                        s.SurplusBox.StockQuantity > 0 &&
-                        (s.PickupDate.Date + s.EndTime) > now)
+                        s.SurplusBox.StockQuantity > 0)
+            .ToListAsync();
+
+        var validSlots = rawSlots
+            .Where(s => (s.PickupDate.Date + s.EndTime) > now &&
+                        (!selectedBoxId.HasValue || s.SurplusBoxId == selectedBoxId.Value))
             .OrderBy(s => s.PickupDate)
             .ThenBy(s => s.StartTime)
             .Select(s => new
@@ -325,7 +334,7 @@ public class BoxReservationsController : Controller
                 s.Id,
                 DisplayText = $"{s.SurplusBox!.Title} | {s.PickupDate:dd.MM.yyyy} ({s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm})"
             })
-            .ToListAsync();
+            .ToList();
 
         ViewBag.SurplusBoxes = new SelectList(activeBoxes, "Id", "DisplayText", selectedBoxId);
         ViewBag.PickupSlots = new SelectList(validSlots, "Id", "DisplayText", selectedSlotId);
