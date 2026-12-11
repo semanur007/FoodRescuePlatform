@@ -1,0 +1,77 @@
+@model IEnumerable<FoodRescuePlatform.Models.ComplaintReport>
+
+@{
+    ViewData["Title"] = "Complaint Reports";
+}
+
+<h2 class="mb-3">Complaint Reports</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No complaint reports found.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Reservation</th>
+                    <th>Business / Box</th>
+                    <th>Reason</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <th>Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@item.BoxReservation?.ReservationCode</td>
+                        <td>
+                            <strong>@item.BoxReservation?.SurplusBox?.PartnerBusiness?.Name</strong><br />
+                            <small class="text-muted">@item.BoxReservation?.SurplusBox?.Title</small>
+                        </td>
+                        <td>@item.Reason</td>
+                        <td>@item.Description</td>
+                        <td>
+                            @if (item.IsResolved)
+                            {
+                                <span class="badge bg-success">Resolved</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Open</span>
+                            }
+                        </td>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <td>
+                                @if (!item.IsResolved)
+                                {
+                                    <form asp-action="Resolve" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success">Mark Resolved</button>
+                                    </form>
+                                }
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this report?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
