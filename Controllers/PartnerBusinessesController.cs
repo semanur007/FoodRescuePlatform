@@ -7,20 +7,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoodRescuePlatform.Controllers;
 
-// Manages partner businesses (restaurants, bakeries, cafes) across the platform
+// Controller for managing partner businesses like restaurants, bakeries, and cafes
 public class PartnerBusinessesController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
 
-    // Constructor injection for database context and Identity user manager
+    // Get the database context and user manager through the constructor
     public PartnerBusinessesController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
     {
         _context = context;
         _userManager = userManager;
     }
 
-    // READ (List): Displays all partner businesses with optional district/name search
+    // Get all partner businesses and filter them if the user searched for something
     [AllowAnonymous]
     public async Task<IActionResult> Index(string? searchString)
     {
@@ -30,7 +30,7 @@ public class PartnerBusinessesController : Controller
             .Include(b => b.Reviews)
             .AsQueryable();
 
-        // Filter businesses by name or district if a search keyword is entered
+        // Search by business name or district (ignoring uppercase/lowercase)
         if (!string.IsNullOrWhiteSpace(searchString))
         {
             string keyword = searchString.Trim().ToLower();
@@ -39,7 +39,7 @@ public class PartnerBusinessesController : Controller
 
         var businesses = await query.ToListAsync();
 
-        // Pass summary metadata to the View using ViewBag and ViewData
+        // Send total count, current search term, and page info to the view
         ViewBag.TotalBusinesses = businesses.Count;
         ViewBag.CurrentFilter = searchString;
         ViewData["PageInfo"] = "Explore partner bakeries, cafes, and restaurants rescuing surplus food.";
@@ -47,7 +47,7 @@ public class PartnerBusinessesController : Controller
         return View(businesses);
     }
 
-    // READ (Details): Shows detailed information for a specific business
+    // Show the details page for a single business
     [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
@@ -64,7 +64,7 @@ public class PartnerBusinessesController : Controller
         return View(business);
     }
 
-    // CREATE (GET): Renders the form to register a new partner business
+    // Open the form to add a new partner business
     [Authorize(Roles = "Admin,BusinessOwner")]
     public IActionResult Create()
     {
@@ -72,20 +72,20 @@ public class PartnerBusinessesController : Controller
         return View();
     }
 
-    // CREATE (POST): Validates inputs and links the new business to the logged-in user
+    // Check the form inputs and save the new business for the logged-in user
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,BusinessOwner")]
     public async Task<IActionResult> Create([Bind("Name,District,Address,Phone")] PartnerBusiness partnerBusiness)
     {
-        // Assign the currently logged-in user as the owner of the business
+        // Set the currently logged-in user as the owner
         var currentUserId = _userManager.GetUserId(User);
         if (string.IsNullOrEmpty(currentUserId)) return Challenge();
 
         partnerBusiness.OwnerId = currentUserId;
         partnerBusiness.IsApproved = true;
 
-        // Clear model binding validation errors for server-assigned navigation/FK properties
+        // Remove validation checks for OwnerId and Owner since we set them manually here
         ModelState.Remove("OwnerId");
         ModelState.Remove("Owner");
 
@@ -101,7 +101,7 @@ public class PartnerBusinessesController : Controller
         return View(partnerBusiness);
     }
 
-    // UPDATE (GET): Loads an existing business into the edit form
+    // Find the business by ID and open the edit form
     [Authorize(Roles = "Admin,BusinessOwner")]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -110,7 +110,7 @@ public class PartnerBusinessesController : Controller
         var business = await _context.PartnerBusinesses.FindAsync(id);
         if (business == null) return NotFound();
 
-        // Ensure only the business owner or an Admin can edit this record
+        // Make sure only the owner of this business or an Admin can edit it
         var currentUserId = _userManager.GetUserId(User);
         if (!User.IsInRole("Admin") && business.OwnerId != currentUserId)
         {
@@ -121,7 +121,7 @@ public class PartnerBusinessesController : Controller
         return View(business);
     }
 
-    // UPDATE (POST): Validates and saves updated business details
+    // Validate the changes and update the business in the database
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,BusinessOwner")]
@@ -132,14 +132,14 @@ public class PartnerBusinessesController : Controller
         var existingBusiness = await _context.PartnerBusinesses.FindAsync(id);
         if (existingBusiness == null) return NotFound();
 
-        // Authorization check: block unauthorized users from modifying other owners' businesses
+        // Check if the current user is allowed to edit this business
         var currentUserId = _userManager.GetUserId(User);
         if (!User.IsInRole("Admin") && existingBusiness.OwnerId != currentUserId)
         {
             return Forbid();
         }
 
-        // Clear model binding validation errors for properties not bound from the edit form
+        // Ignore validation for OwnerId and Owner because they aren't in the edit form
         ModelState.Remove("OwnerId");
         ModelState.Remove("Owner");
 
@@ -150,7 +150,7 @@ public class PartnerBusinessesController : Controller
             existingBusiness.Address = formModel.Address;
             existingBusiness.Phone = formModel.Phone;
 
-            // Only Admin users can change the approval status
+            // Only Admins are allowed to change the approval status
             if (User.IsInRole("Admin"))
             {
                 existingBusiness.IsApproved = formModel.IsApproved;
@@ -166,7 +166,7 @@ public class PartnerBusinessesController : Controller
         return View(formModel);
     }
 
-    // DELETE (POST): Deletes a business only if it has no linked surplus boxes or reviews
+    // Delete the business if it doesn't have any active boxes or reviews
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,BusinessOwner")]
@@ -179,14 +179,14 @@ public class PartnerBusinessesController : Controller
 
         if (business == null) return NotFound();
 
-        // Verify ownership before deletion
+        // Make sure only the owner or an Admin can delete this business
         var currentUserId = _userManager.GetUserId(User);
         if (!User.IsInRole("Admin") && business.OwnerId != currentUserId)
         {
             return Forbid();
         }
 
-        // Referential integrity check: block deletion if related boxes or reviews exist
+        // Don't allow deleting if there are still surplus boxes or reviews linked to this business
         if (business.SurplusBoxes.Any() || business.Reviews.Any())
         {
             TempData["Error"] = "Cannot delete a business that has active surplus boxes or customer reviews.";

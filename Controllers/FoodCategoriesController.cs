@@ -6,45 +6,45 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoodRescuePlatform.Controllers;
 
-// Authorization: Only users with the Admin role can access category management
+// Only users with the Admin role can access this controller
 [Authorize(Roles = "Admin")]
 public class FoodCategoriesController : Controller
 {
     private readonly ApplicationDbContext _context;
 
-    // Dependency Injection: Receives the EF Core database context
+    // Get the database context via constructor
     public FoodCategoriesController(ApplicationDbContext context)
     {
         _context = context;
     }
 
-    // READ (List): Retrieves all categories and their linked surplus boxes
+    // Get all categories along with their surplus boxes to list them on the page
     public async Task<IActionResult> Index()
     {
         var categories = await _context.FoodCategories
             .Include(c => c.SurplusBoxes)
             .ToListAsync();
 
-        // Pass summary statistics to the View using ViewBag and ViewData
+        // Send total count and page info to the view
         ViewBag.TotalCategories = categories.Count;
         ViewData["PageInfo"] = "Manage food categories available across the platform.";
 
         return View(categories);
     }
 
-    // CREATE (GET): Renders the form for adding a new food category
+    // Open the form to create a new category
     public IActionResult Create()
     {
         ViewData["FormTitle"] = "Add New Food Category";
         return View();
     }
 
-    // CREATE (POST): Validates form inputs and inserts a new category into SQLite
+    // Check form inputs and save the new category to the database
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,Description")] FoodCategory foodCategory)
     {
-        // Custom server-side validation to prevent duplicate category names safely
+        // Check if a category with the same name already exists (ignoring uppercase/lowercase)
         if (!string.IsNullOrWhiteSpace(foodCategory.Name))
         {
             var normalizedName = foodCategory.Name.Trim();
@@ -73,7 +73,7 @@ public class FoodCategoriesController : Controller
         return View(foodCategory);
     }
 
-    // UPDATE (GET): Loads an existing category by ID into the edit form
+    // Find the category by ID and load the edit form
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
@@ -85,14 +85,14 @@ public class FoodCategoriesController : Controller
         return View(foodCategory);
     }
 
-    // UPDATE (POST): Validates and saves changes to an existing category
+    // Validate the changes and update the category in the database
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description")] FoodCategory foodCategory)
     {
         if (id != foodCategory.Id) return NotFound();
 
-        // Ensure no other record uses the same category name safely
+        // Make sure no other category (excluding this one) uses the same name
         if (!string.IsNullOrWhiteSpace(foodCategory.Name))
         {
             var normalizedName = foodCategory.Name.Trim();
@@ -121,7 +121,7 @@ public class FoodCategoriesController : Controller
         return View(foodCategory);
     }
 
-    // DELETE (POST): Removes a category if no surplus boxes are assigned to it
+    // Delete the category
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -132,7 +132,7 @@ public class FoodCategoriesController : Controller
 
         if (foodCategory != null)
         {
-            // Referential integrity check: block deletion if related surplus boxes exist
+            // Don't allow deleting if there are still surplus boxes linked to this category
             if (foodCategory.SurplusBoxes.Any())
             {
                 TempData["Error"] = "Cannot delete a category that has active surplus boxes.";
