@@ -85,6 +85,10 @@ public class PartnerBusinessesController : Controller
         partnerBusiness.OwnerId = currentUserId;
         partnerBusiness.IsApproved = true;
 
+        // Clear model binding validation errors for server-assigned navigation/FK properties
+        ModelState.Remove("OwnerId");
+        ModelState.Remove("Owner");
+
         if (ModelState.IsValid)
         {
             _context.Add(partnerBusiness);
@@ -135,6 +139,10 @@ public class PartnerBusinessesController : Controller
             return Forbid();
         }
 
+        // Clear model binding validation errors for properties not bound from the edit form
+        ModelState.Remove("OwnerId");
+        ModelState.Remove("Owner");
+
         if (ModelState.IsValid)
         {
             existingBusiness.Name = formModel.Name;
@@ -158,7 +166,7 @@ public class PartnerBusinessesController : Controller
         return View(formModel);
     }
 
-    // DELETE (POST): Deletes a business only if it has no active surplus boxes
+    // DELETE (POST): Deletes a business only if it has no linked surplus boxes or reviews
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,BusinessOwner")]
@@ -166,6 +174,7 @@ public class PartnerBusinessesController : Controller
     {
         var business = await _context.PartnerBusinesses
             .Include(b => b.SurplusBoxes)
+            .Include(b => b.Reviews)
             .FirstOrDefaultAsync(b => b.Id == id);
 
         if (business == null) return NotFound();
@@ -177,10 +186,10 @@ public class PartnerBusinessesController : Controller
             return Forbid();
         }
 
-        // Prevent deletion if the business still has surplus boxes linked to it
-        if (business.SurplusBoxes.Any())
+        // Referential integrity check: block deletion if related boxes or reviews exist
+        if (business.SurplusBoxes.Any() || business.Reviews.Any())
         {
-            TempData["Error"] = "Cannot delete a business that still has surplus boxes.";
+            TempData["Error"] = "Cannot delete a business that has active surplus boxes or customer reviews.";
             return RedirectToAction(nameof(Index));
         }
 
