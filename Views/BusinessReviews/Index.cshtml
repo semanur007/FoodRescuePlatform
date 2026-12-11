@@ -1,0 +1,105 @@
+@model IEnumerable<FoodRescuePlatform.Models.BusinessReview>
+@using FoodRescuePlatform.Models
+
+@{
+    ViewData["Title"] = "Reviews & Reports";
+    var businessName = ViewBag.BusinessName as string;
+    var avgRating = ViewBag.AverageRating ?? 0.0;
+    var reviewCount = ViewBag.ReviewCount ?? 0;
+    var complaints = ViewBag.Complaints as IEnumerable<ComplaintReport> ?? Enumerable.Empty<ComplaintReport>();
+}
+
+<h2>@(string.IsNullOrEmpty(businessName) ? "All Business Reviews" : $"Reviews for {businessName}")</h2>
+
+<!-- Show average rating summary -->
+<div class="alert alert-info">
+    <strong>Average Rating:</strong> @avgRating / 5.0 (@reviewCount reviews)
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<h4>Customer Reviews</h4>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No reviews found yet.</p>
+}
+else
+{
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Business</th>
+                <th>Customer</th>
+                <th>Rating</th>
+                <th>Comment</th>
+                <th>Date</th>
+                @if (User.IsInRole("Admin"))
+                {
+                    <th>Moderation</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var review in Model)
+            {
+                <tr>
+                    <td>@review.PartnerBusiness?.Name</td>
+                    <td>@(review.User?.Email ?? review.User?.UserName ?? "Customer")</td>
+                    <td>@review.Rating / 5</td>
+                    <td>@review.Comment</td>
+                    <td>@review.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <td>
+                            <a asp-action="Delete" asp-route-id="@review.Id" class="btn btn-sm btn-danger">Delete</a>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h4 class="mt-4">Complaint Reports</h4>
+
+<!-- Show reported issues linked to reservations -->
+@if (!complaints.Any())
+{
+    <p class="text-muted">No complaint reports found.</p>
+}
+else
+{
+    <table class="table table-bordered table-sm">
+        <thead>
+            <tr>
+                <th>Reservation Code</th>
+                <th>Business</th>
+                <th>Reason</th>
+                <th>Description</th>
+                <th>Resolved</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var complaint in complaints)
+            {
+                <tr>
+                    <td>@complaint.BoxReservation?.ReservationCode</td>
+                    <td>@complaint.BoxReservation?.SurplusBox?.PartnerBusiness?.Name</td>
+                    <td>@complaint.Reason</td>
+                    <td>@complaint.Description</td>
+                    <td>@(complaint.IsResolved ? "Yes" : "No")</td>
+                    <td>@complaint.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

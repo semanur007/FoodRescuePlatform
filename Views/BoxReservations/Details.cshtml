@@ -1,0 +1,72 @@
+@model FoodRescuePlatform.Models.BoxReservation
+
+@{
+    ViewData["Title"] = "Reservation Details";
+}
+
+<h2>Reservation Summary</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<!-- Show pickup code prominently -->
+<div class="alert alert-primary">
+    <strong>Reservation / Pickup Code:</strong> <span class="fs-5">@Model.ReservationCode</span>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Surplus Box</dt>
+            <dd class="col-sm-9">@Model.SurplusBox?.Title</dd>
+
+            <dt class="col-sm-3">Business</dt>
+            <dd class="col-sm-9">@Model.SurplusBox?.PartnerBusiness?.Name</dd>
+
+            <dt class="col-sm-3">Pickup Time</dt>
+            <dd class="col-sm-9">
+                @if (Model.PickupSlot != null)
+                {
+                    <span>@Model.PickupSlot.PickupDate.ToString("dd.MM.yyyy") (@Model.PickupSlot.StartTime.ToString(@"hh\:mm") - @Model.PickupSlot.EndTime.ToString(@"hh\:mm"))</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Quantity</dt>
+            <dd class="col-sm-9">@Model.Quantity</dd>
+
+            <dt class="col-sm-3">Total Price</dt>
+            <dd class="col-sm-9">$@Model.TotalPrice.ToString("0.00")</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">@Model.Status</dd>
+
+            <dt class="col-sm-3">Created At</dt>
+            <dd class="col-sm-9">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+        </dl>
+    </div>
+</div>
+
+<div>
+    @if (User.IsInRole("BusinessOwner"))
+    {
+        <a asp-action="IncomingOrders" class="btn btn-secondary">Back to Incoming Orders</a>
+    }
+    else
+    {
+        <a asp-action="MyReservations" class="btn btn-secondary">Back to My Reservations</a>
+    }
+
+    @if (User.IsInRole("Consumer") && Model.Status == FoodRescuePlatform.Models.ReservationStatus.PickedUp && Model.Review == null)
+    {
+        <a asp-controller="BusinessReviews"
+           asp-action="Create"
+           asp-route-reservationId="@Model.Id"
+           class="btn btn-success">Rate &amp; Review</a>
+    }
+</div>

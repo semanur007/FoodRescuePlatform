@@ -44,13 +44,21 @@ public class FoodCategoriesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,Description")] FoodCategory foodCategory)
     {
-        // Custom server-side validation to prevent duplicate category names
-        bool categoryExists = await _context.FoodCategories
-            .AnyAsync(c => c.Name.ToLower() == foodCategory.Name.Trim().ToLower());
-
-        if (categoryExists)
+        // Custom server-side validation to prevent duplicate category names safely
+        if (!string.IsNullOrWhiteSpace(foodCategory.Name))
         {
-            ModelState.AddModelError("Name", "A category with this name already exists.");
+            var normalizedName = foodCategory.Name.Trim();
+            bool categoryExists = await _context.FoodCategories
+                .AnyAsync(c => c.Name.ToLower() == normalizedName.ToLower());
+
+            if (categoryExists)
+            {
+                ModelState.AddModelError("Name", "A category with this name already exists.");
+            }
+            else
+            {
+                foodCategory.Name = normalizedName;
+            }
         }
 
         if (ModelState.IsValid)
@@ -84,13 +92,21 @@ public class FoodCategoriesController : Controller
     {
         if (id != foodCategory.Id) return NotFound();
 
-        // Ensure no other record uses the same category name
-        bool duplicateName = await _context.FoodCategories
-            .AnyAsync(c => c.Id != id && c.Name.ToLower() == foodCategory.Name.Trim().ToLower());
-
-        if (duplicateName)
+        // Ensure no other record uses the same category name safely
+        if (!string.IsNullOrWhiteSpace(foodCategory.Name))
         {
-            ModelState.AddModelError("Name", "Another category with this name already exists.");
+            var normalizedName = foodCategory.Name.Trim();
+            bool duplicateName = await _context.FoodCategories
+                .AnyAsync(c => c.Id != id && c.Name.ToLower() == normalizedName.ToLower());
+
+            if (duplicateName)
+            {
+                ModelState.AddModelError("Name", "Another category with this name already exists.");
+            }
+            else
+            {
+                foodCategory.Name = normalizedName;
+            }
         }
 
         if (ModelState.IsValid)

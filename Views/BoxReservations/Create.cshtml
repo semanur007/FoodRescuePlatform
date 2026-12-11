@@ -1,0 +1,45 @@
+@model FoodRescuePlatform.Models.BoxReservation
+
+@{
+    ViewData["Title"] = "Reserve a Box";
+}
+
+<h2>Reserve a Surplus Box</h2>
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <!-- Select active surplus box -->
+    <div class="mb-3">
+        <label asp-for="SurplusBoxId" class="form-label">Surplus Box</label>
+        <select asp-for="SurplusBoxId" asp-items="ViewBag.SurplusBoxes" class="form-select">
+            <option value="">-- Select a Box --</option>
+        </select>
+        <span asp-validation-for="SurplusBoxId" class="text-danger"></span>
+    </div>
+
+    <!-- Select valid pickup time slot -->
+    <div class="mb-3">
+        <label asp-for="PickupSlotId" class="form-label">Pickup Time Slot</label>
+        <select asp-for="PickupSlotId" asp-items="ViewBag.PickupSlots" class="form-select">
+            <option value="">-- Select a Time Slot --</option>
+        </select>
+        <span asp-validation-for="PickupSlotId" class="text-danger"></span>
+    </div>
+
+    <!-- Enter box quantity -->
+    <div class="mb-3">
+        <label asp-for="Quantity" class="form-label">Quantity</label>
+        <input asp-for="Quantity" class="form-control" min="1" max="10" />
+        <span asp-validation-for="Quantity" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-success">Complete Reservation</button>
+    <a asp-action="MyReservations" class="btn btn-secondary">My Reservations</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

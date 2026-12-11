@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoodRescuePlatform.Data;
 
+// Seeds initial roles, demo accounts, categories, businesses, surplus boxes, and pickup slots
 public static class DbInitializer
 {
     public static async Task SeedAsync(IServiceProvider serviceProvider)
@@ -12,6 +13,10 @@ public static class DbInitializer
         var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
 
+        // Apply any pending EF Core migrations automatically so the database works out-of-the-box
+        await context.Database.MigrateAsync();
+
+        // Ensure the three application roles exist
         string[] roles = { "Admin", "BusinessOwner", "Consumer" };
         foreach (var role in roles)
         {
@@ -19,7 +24,7 @@ public static class DbInitializer
                 await roleManager.CreateAsync(new IdentityRole(role));
         }
 
-        // Sample Admin Account
+        // Seed Sample Admin Account
         if (await userManager.FindByEmailAsync("admin@foodrescue.com") == null)
         {
             var admin = new ApplicationUser
@@ -33,7 +38,7 @@ public static class DbInitializer
             await userManager.AddToRoleAsync(admin, "Admin");
         }
 
-        // Sample BusinessOwner Account
+        // Seed Sample BusinessOwner Account
         var owner = await userManager.FindByEmailAsync("bakery@foodrescue.com");
         if (owner == null)
         {
@@ -48,7 +53,7 @@ public static class DbInitializer
             await userManager.AddToRoleAsync(owner, "BusinessOwner");
         }
 
-        // Sample Consumer Account
+        // Seed Sample Consumer Account
         if (await userManager.FindByEmailAsync("student@foodrescue.com") == null)
         {
             var consumer = new ApplicationUser
@@ -62,7 +67,7 @@ public static class DbInitializer
             await userManager.AddToRoleAsync(consumer, "Consumer");
         }
 
-        // Sample Food Categories
+        // Seed Default Food Categories (idempotent check)
         if (!context.FoodCategories.Any())
         {
             context.FoodCategories.AddRange(
@@ -74,7 +79,7 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        // Sample Partner Businesses
+        // Seed Approved Partner Businesses linked to the sample BusinessOwner
         if (!context.PartnerBusinesses.Any())
         {
             context.PartnerBusinesses.AddRange(
@@ -109,7 +114,7 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        // Sample Surplus Boxes & Pickup Slots (9 Boxes)
+        // Seed 9 Sample Surplus Boxes and dynamic Pickup Slots across businesses and categories
         if (!context.SurplusBoxes.Any())
         {
             var bakery = await context.PartnerBusinesses.FirstOrDefaultAsync(b => b.Name == "Esentepe Artisan Bakery");
@@ -230,6 +235,7 @@ public static class DbInitializer
                 context.SurplusBoxes.AddRange(boxes);
                 await context.SaveChangesAsync();
 
+                // Generate two pickup windows (today and tomorrow) for each seeded box
                 var slots = new List<PickupSlot>();
                 foreach (var box in boxes)
                 {
