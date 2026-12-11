@@ -13,7 +13,7 @@
     <a asp-action="Create" class="btn btn-success">+ Add New Box</a>
 </div>
 
-@* Display success notification after Create or Edit *@
+@* Display success notification after Create, Edit, or Delete *@
 @if (TempData["Success"] != null)
 {
     <div class="alert alert-success">@TempData["Success"]</div>
@@ -68,6 +68,7 @@ else
                             <a asp-controller="PickupSlots" asp-action="Index" asp-route-boxId="@item.Id" class="btn btn-sm btn-outline-primary">Slots</a>
                             <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning">Edit</a>
                             <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Details</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Delete</a>
                         </td>
                     </tr>
                 }
