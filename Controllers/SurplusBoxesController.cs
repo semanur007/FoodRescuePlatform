@@ -20,7 +20,6 @@ public class SurplusBoxesController : Controller
         _userManager = userManager;
     }
 
-    // GET: SurplusBoxes
     // Public marketplace view: lists only active boxes with optional category and business filters.
     public async Task<IActionResult> Index(int? categoryId, int? businessId)
     {
@@ -55,7 +54,6 @@ public class SurplusBoxesController : Controller
         return View(boxes);
     }
 
-    // GET: SurplusBoxes/MyBoxes
     // Management panel: shows all boxes for Admin, or only owned business boxes for BusinessOwner.
     [Authorize(Roles = "BusinessOwner,Admin")]
     public async Task<IActionResult> MyBoxes()
@@ -78,7 +76,6 @@ public class SurplusBoxesController : Controller
         return View(myBoxes);
     }
 
-    // GET: SurplusBoxes/Details/5
     // Displays detailed box information along with chronologically sorted pickup slots.
     public async Task<IActionResult> Details(int? id)
     {
@@ -101,7 +98,6 @@ public class SurplusBoxesController : Controller
         return View(box);
     }
 
-    // GET: SurplusBoxes/Create
     // Displays the form to create a new surplus box.
     [Authorize(Roles = "BusinessOwner,Admin")]
     public async Task<IActionResult> Create()
@@ -110,7 +106,6 @@ public class SurplusBoxesController : Controller
         return View();
     }
 
-    // POST: SurplusBoxes/Create
     // Validates business rules and saves a new surplus box to the database.
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -154,7 +149,6 @@ public class SurplusBoxesController : Controller
         return View(box);
     }
 
-    // GET: SurplusBoxes/Edit/5
     // Loads an existing surplus box for editing after verifying ownership.
     [Authorize(Roles = "BusinessOwner,Admin")]
     public async Task<IActionResult> Edit(int? id)
@@ -178,7 +172,6 @@ public class SurplusBoxesController : Controller
         return View(box);
     }
 
-    // POST: SurplusBoxes/Edit/5
     // Updates an existing surplus box after validating ownership and pricing rules.
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -225,7 +218,6 @@ public class SurplusBoxesController : Controller
         return View(box);
     }
 
-    // GET: SurplusBoxes/Delete/5
     // Displays a confirmation page before deleting or deactivating a surplus box.
     [Authorize(Roles = "BusinessOwner,Admin")]
     public async Task<IActionResult> Delete(int? id)
@@ -248,7 +240,6 @@ public class SurplusBoxesController : Controller
         return View(box);
     }
 
-    // POST: SurplusBoxes/Delete/5
     // Deletes the box if it has no reservations; otherwise deactivates it (soft delete).
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
