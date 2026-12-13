@@ -19,7 +19,6 @@ public class PickupSlotsController : Controller
         _userManager = userManager;
     }
 
-    // GET: PickupSlots?boxId=5
     // Lists all pickup slots for the selected surplus box in chronological order.
     public async Task<IActionResult> Index(int? boxId)
     {
@@ -43,7 +42,6 @@ public class PickupSlotsController : Controller
         return View(sortedSlots);
     }
 
-    // GET: PickupSlots/Create?boxId=5
     // Displays the form to add a new pickup time slot for a box.
     [Authorize(Roles = "BusinessOwner,Admin")]
     public async Task<IActionResult> Create(int? boxId)
@@ -73,7 +71,6 @@ public class PickupSlotsController : Controller
         return View(model);
     }
 
-    // POST: PickupSlots/Create
     // Validates chronological time order and saves the new pickup slot.
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -110,7 +107,6 @@ public class PickupSlotsController : Controller
         return View(slot);
     }
 
-    // GET: PickupSlots/Delete/5
     // Displays a confirmation page before deleting a pickup slot.
     [Authorize(Roles = "BusinessOwner,Admin")]
     public async Task<IActionResult> Delete(int? id)
@@ -133,7 +129,6 @@ public class PickupSlotsController : Controller
         return View(slot);
     }
 
-    // POST: PickupSlots/Delete/5
     // Deletes the pickup slot only if it has no existing customer reservations.
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
